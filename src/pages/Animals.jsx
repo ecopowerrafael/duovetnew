@@ -701,7 +701,7 @@ export default function Animals() {
             className={`w-full md:w-auto border-[var(--border-color)] text-[var(--text-primary)] gap-2 h-12 px-6 rounded-2xl font-semibold ${isRefetching ? 'animate-pulse' : ''}`}
           >
             <RotateCw className={`w-5 h-5 ${isRefetching ? 'animate-spin' : ''}`} />
-            Sincronizar
+            Atualizar
           </Button>
           <Button 
             onClick={() => setIsOpen(true)} 

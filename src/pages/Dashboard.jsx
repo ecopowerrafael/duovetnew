@@ -580,7 +580,7 @@ export default function Dashboard() {
             className="w-full sm:w-auto bg-[var(--bg-card)] border-[var(--border-color)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] gap-2 h-12 md:h-11 px-4 rounded-2xl font-semibold"
           >
             <RotateCw className={`w-5 h-5 ${isRefetching ? 'animate-spin' : ''}`} />
-            <span className="md:inline">Sincronizar</span>
+            <span className="md:inline">Atualizar</span>
           </Button>
           <Link to={createPageUrl('NewAppointment')} className="w-full sm:w-auto" data-onboarding="dashboard-new-appointment">
             <Button className="w-full sm:w-auto bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white gap-2 h-12 md:h-11 px-6 rounded-2xl font-semibold shadow-lg shadow-[var(--accent)]/25">

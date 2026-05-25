@@ -8,7 +8,7 @@
   <title>
    DuoVet
   </title>
-  <script crossorigin="" src="./landing-files/index-wbHayg0l.js.download" type="module">
+  <script crossorigin="" src="./landing-files/index-wbHayg0l.js" type="module">
   </script>
   <link crossorigin="" href="./landing-files/index-B8Sa2zO2.css" rel="stylesheet">
   <script type="module">
@@ -53,6 +53,18 @@
           .replace(/\s+/g, ' ')
           .trim();
 
+      const redirectToRoute = (path) => {
+        try {
+          if (window.top && window.top !== window.self) {
+            window.top.location.href = path;
+            return;
+          }
+        } catch (error) {
+          // fallback para o contexto atual quando o top não puder ser acessado
+        }
+        window.location.href = path;
+      };
+
       const hideStoreDownloadSection = () => {
         const allElements = Array.from(document.querySelectorAll('body *'));
         const storeLinks = allElements.filter((element) => {
@@ -81,17 +93,8 @@
 
       hideStoreDownloadSection();
 
-      const redirectToLogin = () => {
-        try {
-          if (window.top && window.top !== window.self) {
-            window.top.location.href = '/login';
-            return;
-          }
-        } catch (error) {
-          // fallback para o contexto atual quando o top não puder ser acessado
-        }
-        window.location.href = '/login';
-      };
+      const redirectToLogin = () => redirectToRoute('/login');
+      const redirectToRegister = () => redirectToRoute('/register');
 
       const scrollToSection = (sectionId) => {
         const section = document.getElementById(sectionId);
@@ -100,7 +103,274 @@
         }
       };
 
+      const openDemoVideo = () => {
+        window.open('https://youtu.be/md9HxiyAfPI?feature=shared', '_blank', 'noopener,noreferrer');
+      };
+
+      const setupPublicNav = () => {
+        const nav = document.querySelector('nav');
+        const navContainer = nav && nav.firstElementChild;
+        if (!navContainer || navContainer.dataset.duovetPublicNav === 'ready') return;
+
+        if (!document.getElementById('duovet-public-nav-styles')) {
+          const style = document.createElement('style');
+          style.id = 'duovet-public-nav-styles';
+          style.textContent = `
+            .duovet-public-nav-shell {
+              position: relative;
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 16px;
+              min-height: 80px;
+              width: 100%;
+            }
+            .duovet-public-logo-link {
+              display: inline-flex;
+              align-items: center;
+              flex-shrink: 0;
+            }
+            .duovet-public-logo-link img {
+              height: 64px;
+              width: auto;
+            }
+            .duovet-public-nav-links,
+            .duovet-public-nav-actions {
+              display: flex;
+              align-items: center;
+            }
+            .duovet-public-nav-links {
+              gap: 18px;
+            }
+            .duovet-public-nav-actions {
+              gap: 12px;
+            }
+            .duovet-public-nav-button {
+              border: 0;
+              background: transparent;
+              color: #475569;
+              font-size: 16px;
+              font-weight: 600;
+              line-height: 1;
+              cursor: pointer;
+              transition: color 0.2s ease, background-color 0.2s ease;
+            }
+            .duovet-public-nav-button:hover {
+              color: #0f172a;
+            }
+            .duovet-public-action {
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              min-height: 42px;
+              padding: 0 18px;
+              border-radius: 12px;
+              border: 1px solid transparent;
+              font-size: 15px;
+              font-weight: 700;
+              line-height: 1;
+              cursor: pointer;
+              transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+            }
+            .duovet-public-action:hover {
+              transform: translateY(-1px);
+            }
+            .duovet-public-action-secondary {
+              background: #ffffff;
+              border-color: #dbe2ea;
+              color: #0f172a;
+            }
+            .duovet-public-action-secondary:hover {
+              background: #f8fafc;
+              box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
+            }
+            .duovet-public-action-primary {
+              background: #16a34a;
+              color: #ffffff;
+              box-shadow: 0 12px 24px rgba(22, 163, 74, 0.2);
+            }
+            .duovet-public-action-primary:hover {
+              background: #15803d;
+              box-shadow: 0 16px 32px rgba(21, 128, 61, 0.24);
+            }
+            .duovet-public-menu-toggle {
+              display: none;
+              width: 46px;
+              height: 46px;
+              padding: 0;
+              border: 1px solid #dbe2ea;
+              border-radius: 12px;
+              background: #ffffff;
+              color: #0f172a;
+              cursor: pointer;
+              align-items: center;
+              justify-content: center;
+              box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
+            }
+            .duovet-public-mobile-panel {
+              position: absolute;
+              top: calc(100% + 12px);
+              left: 0;
+              right: 0;
+              display: none;
+              flex-direction: column;
+              gap: 10px;
+              padding: 18px;
+              border-radius: 20px;
+              border: 1px solid #e2e8f0;
+              background: rgba(255, 255, 255, 0.98);
+              box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16);
+              backdrop-filter: blur(12px);
+            }
+            .duovet-public-mobile-panel.is-open {
+              display: flex;
+            }
+            .duovet-public-mobile-item {
+              width: 100%;
+              min-height: 46px;
+              padding: 0 16px;
+              border: 0;
+              border-radius: 14px;
+              background: #f8fafc;
+              color: #0f172a;
+              text-align: left;
+              font-size: 15px;
+              font-weight: 600;
+              cursor: pointer;
+            }
+            .duovet-public-mobile-item.duovet-public-mobile-primary {
+              background: #16a34a;
+              color: #ffffff;
+            }
+            @media (max-width: 767px) {
+              .duovet-public-nav-links,
+              .duovet-public-nav-actions {
+                display: none;
+              }
+              .duovet-public-menu-toggle {
+                display: inline-flex;
+              }
+              .duovet-public-logo-link img {
+                height: 56px;
+              }
+            }
+          `;
+          document.head.appendChild(style);
+        }
+
+        const logo = navContainer.querySelector('img[alt="DuoVet"]');
+        const logoSrc = logo ? logo.getAttribute('src') : './landing-files/5c2d1e133_LogoDuoVetHD.png';
+
+        navContainer.innerHTML = `
+          <div class="duovet-public-nav-shell">
+            <a href="/" class="duovet-public-logo-link" aria-label="Ir para a home">
+              <img src="${logoSrc}" alt="DuoVet">
+            </a>
+            <div class="duovet-public-nav-links" aria-label="Navegação principal">
+              <button type="button" class="duovet-public-nav-button" data-duovet-scroll="funcionalidades">Funcionalidades</button>
+              <button type="button" class="duovet-public-nav-button" data-duovet-video="demo">Como funciona</button>
+              <button type="button" class="duovet-public-nav-button" data-duovet-scroll="precos">Preços</button>
+            </div>
+            <div class="duovet-public-nav-actions">
+              <button type="button" class="duovet-public-action duovet-public-action-secondary" data-duovet-route="/login">Entrar</button>
+              <button type="button" class="duovet-public-action duovet-public-action-primary" data-duovet-route="/register">Cadastro</button>
+            </div>
+            <button
+              type="button"
+              class="duovet-public-menu-toggle"
+              data-duovet-toggle-menu="true"
+              aria-label="Abrir menu"
+              aria-expanded="false"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" x2="20" y1="12" y2="12"></line>
+                <line x1="4" x2="20" y1="6" y2="6"></line>
+                <line x1="4" x2="20" y1="18" y2="18"></line>
+              </svg>
+            </button>
+            <div class="duovet-public-mobile-panel" data-duovet-mobile-panel>
+              <button type="button" class="duovet-public-mobile-item" data-duovet-scroll="funcionalidades">Funcionalidades</button>
+              <button type="button" class="duovet-public-mobile-item" data-duovet-video="demo">Como funciona</button>
+              <button type="button" class="duovet-public-mobile-item" data-duovet-scroll="precos">Preços</button>
+              <button type="button" class="duovet-public-mobile-item" data-duovet-route="/login">Entrar</button>
+              <button type="button" class="duovet-public-mobile-item duovet-public-mobile-primary" data-duovet-route="/register">Cadastro</button>
+            </div>
+          </div>
+        `;
+
+        navContainer.dataset.duovetPublicNav = 'ready';
+
+        const toggleButton = navContainer.querySelector('[data-duovet-toggle-menu]');
+        const mobilePanel = navContainer.querySelector('[data-duovet-mobile-panel]');
+        if (!toggleButton || !mobilePanel) return;
+
+        const closeMenu = () => {
+          mobilePanel.classList.remove('is-open');
+          toggleButton.setAttribute('aria-expanded', 'false');
+          toggleButton.setAttribute('aria-label', 'Abrir menu');
+        };
+
+        window.__duovetClosePublicMenu = closeMenu;
+
+        const toggleMenu = () => {
+          const isOpen = mobilePanel.classList.toggle('is-open');
+          toggleButton.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+          toggleButton.setAttribute('aria-label', isOpen ? 'Fechar menu' : 'Abrir menu');
+        };
+
+        toggleButton.addEventListener('click', function(event) {
+          event.preventDefault();
+          event.stopPropagation();
+          toggleMenu();
+        });
+
+        document.addEventListener('click', function(event) {
+          if (!navContainer.contains(event.target)) {
+            closeMenu();
+          }
+        });
+
+        window.addEventListener('resize', function() {
+          if (window.innerWidth >= 768) {
+            closeMenu();
+          }
+        });
+
+        document.addEventListener('keydown', function(event) {
+          if (event.key === 'Escape') {
+            closeMenu();
+          }
+        });
+      };
+
+      setupPublicNav();
+
       document.addEventListener('click', function(event) {
+        const actionElement = event.target.closest('[data-duovet-route], [data-duovet-scroll], [data-duovet-video]');
+        if (actionElement) {
+          if (typeof window.__duovetClosePublicMenu === 'function') {
+            window.__duovetClosePublicMenu();
+          }
+
+          if (actionElement.dataset.duovetRoute) {
+            event.preventDefault();
+            redirectToRoute(actionElement.dataset.duovetRoute);
+            return;
+          }
+
+          if (actionElement.dataset.duovetScroll) {
+            event.preventDefault();
+            scrollToSection(actionElement.dataset.duovetScroll);
+            return;
+          }
+
+          if (actionElement.dataset.duovetVideo) {
+            event.preventDefault();
+            openDemoVideo();
+            return;
+          }
+        }
+
         const button = event.target.closest('button');
         if (button) {
           const text = normalizeText(button.textContent);
@@ -113,7 +383,7 @@
 
           if (text === 'como funciona' || text.includes('ver como funciona')) {
             event.preventDefault();
-            scrollToSection('como-funciona');
+            openDemoVideo();
             return;
           }
 
@@ -128,11 +398,16 @@
             'testar gratis',
             'testar gratis por 7 dias',
             'comecar teste gratis de 7 dias',
-            'comecar agora gratuitamente'
+            'comecar agora gratuitamente',
+            'cadastro'
           ]);
 
           if (loginButtons.has(text)) {
             event.preventDefault();
+            if (text === 'cadastro') {
+              redirectToRegister();
+              return;
+            }
             redirectToLogin();
             return;
           }

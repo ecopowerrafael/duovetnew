@@ -320,19 +320,19 @@ export default function Inventory() {
             Gerencie seus medicamentos, vacinas e materiais
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <Button 
             onClick={handleManualRefresh}
             variant="outline"
             disabled={isRefetching}
-            className={`border-gray-200 dark:border-slate-800 text-gray-700 dark:text-gray-300 gap-2 h-10 px-4 rounded-xl font-medium ${isRefetching ? 'animate-pulse' : ''}`}
+            className={`w-full sm:w-auto border-gray-200 dark:border-slate-800 text-gray-700 dark:text-gray-300 gap-2 h-10 px-4 rounded-xl font-medium ${isRefetching ? 'animate-pulse' : ''}`}
           >
             <RotateCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
-            Sincronizar
+            Atualizar
           </Button>
           <Button 
             onClick={() => handleOpenProductDialog()}
-            className="bg-[#22c55e] hover:bg-[#1eb054] text-white rounded-xl h-10 px-4"
+            className="w-full sm:w-auto bg-[#22c55e] hover:bg-[#1eb054] text-white rounded-xl h-10 px-4"
           >
             <Plus className="w-4 h-4 mr-2" />
             Novo Produto
@@ -555,7 +555,7 @@ export default function Inventory() {
 
       {/* Dialog Produto */}
       <Dialog open={isProductDialogOpen} onOpenChange={setIsProductDialogOpen}>
-        <DialogContent className="sm:max-w-[500px] rounded-2xl">
+        <DialogContent className="rounded-2xl p-4 sm:max-w-[500px] sm:p-6">
           <DialogHeader>
             <DialogTitle>{editingProduct ? 'Editar Produto' : 'Novo Produto'}</DialogTitle>
             <DialogDescription>
@@ -574,10 +574,10 @@ export default function Inventory() {
                 className="rounded-xl"
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="category">Categoria</Label>
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <Select 
                     value={productFormData.category} 
                     onValueChange={(val) => setProductFormData({...productFormData, category: val})}
@@ -601,11 +601,14 @@ export default function Inventory() {
                   <Button 
                     type="button" 
                     variant="outline" 
-                    size="icon" 
-                    className="rounded-xl shrink-0"
+                    size="sm"
+                    className="w-full sm:w-auto rounded-xl shrink-0"
+                    aria-label="Adicionar nova categoria"
+                    title="Adicionar nova categoria"
                     onClick={() => setIsCategoryDialogOpen(true)}
                   >
                     <Plus className="w-4 h-4" />
+                    <span className="sm:hidden">Nova categoria</span>
                   </Button>
                 </div>
               </div>
@@ -630,7 +633,7 @@ export default function Inventory() {
                 </Select>
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="min_stock">Estoque Mín.</Label>
                 <Input
@@ -693,7 +696,7 @@ export default function Inventory() {
 
       {/* Dialog Categoria */}
       <Dialog open={isCategoryDialogOpen} onOpenChange={setIsCategoryDialogOpen}>
-        <DialogContent className="sm:max-w-[400px] rounded-2xl">
+        <DialogContent className="rounded-2xl p-4 sm:max-w-[400px] sm:p-6">
           <DialogHeader>
             <DialogTitle>Nova Categoria</DialogTitle>
             <DialogDescription>
@@ -735,7 +738,7 @@ export default function Inventory() {
 
       {/* Dialog Movimentação */}
       <Dialog open={isMovementDialogOpen} onOpenChange={setIsMovementDialogOpen}>
-        <DialogContent className="sm:max-w-[450px] rounded-2xl">
+        <DialogContent className="rounded-2xl p-4 sm:max-w-[450px] sm:p-6">
           <DialogHeader>
             <DialogTitle>
               {movementFormData.type === 'in' ? 'Entrada de Estoque' : 'Saída de Estoque'}
@@ -745,7 +748,7 @@ export default function Inventory() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleMovementSubmit} className="space-y-4 pt-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="qty">Quantidade ({selectedProduct?.unit}) *</Label>
                 <Input

@@ -1,11 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useOfflineStatus, flushQueue, formatSyncErrorForUser } from '../lib/offline';
+import { useOfflineStatus } from '../lib/offline';
 import { invalidateAppDataQueries } from '../lib/query-client';
 import { Wifi, WifiOff, RefreshCw, AlertCircle } from 'lucide-react';
-import { Button } from './ui/button';
 import { motion, AnimatePresence } from 'framer-motion';
-import { toast } from 'sonner';
 
 export default function OfflineSyncBanner() {
   const { isOnline, pendingCount, isSyncing } = useOfflineStatus();
@@ -17,13 +15,18 @@ export default function OfflineSyncBanner() {
   }, [queryClient]);
 
   useEffect(() => {
-    if (!isOnline || pendingCount > 0) {
+    if (!isOnline) {
       setShowBanner(true);
-    } else {
-      const timer = setTimeout(() => setShowBanner(false), 3000);
+      return undefined;
+    }
+    if (pendingCount > 0 || isSyncing) {
+      setShowBanner(true);
+      const timer = setTimeout(() => setShowBanner(false), 4500);
       return () => clearTimeout(timer);
     }
-  }, [isOnline, pendingCount]);
+    const timer = setTimeout(() => setShowBanner(false), 2500);
+    return () => clearTimeout(timer);
+  }, [isOnline, pendingCount, isSyncing]);
 
   useEffect(() => {
     if (!isOnline) return;
@@ -31,21 +34,6 @@ export default function OfflineSyncBanner() {
     if (isSyncing) return;
     refreshCoreData();
   }, [isOnline, pendingCount, isSyncing, refreshCoreData]);
-
-  const handleSync = async () => {
-    if (!isOnline || isSyncing) return;
-    toast.promise(
-      (async () => {
-        await flushQueue({ force: true });
-        await refreshCoreData();
-      })(),
-      {
-      loading: 'Sincronizando alterações...',
-      success: 'Sincronização concluída!',
-      error: (err) => formatSyncErrorForUser(err)
-      }
-    );
-  };
 
   return (
     <AnimatePresence>
@@ -70,18 +58,16 @@ export default function OfflineSyncBanner() {
               </>
             ) : pendingCount > 0 ? (
               <>
-                <AlertCircle className="w-4 h-4" />
-                <span className="text-sm font-medium">{pendingCount} alterações pendentes</span>
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="h-7 px-2 text-amber-800 hover:bg-amber-100"
-                  onClick={handleSync}
-                  disabled={isSyncing}
-                >
-                  <RefreshCw className={`w-3 h-3 mr-1 ${isSyncing ? 'animate-spin' : ''}`} />
-                  Sincronizar
-                </Button>
+                {isSyncing ? (
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                ) : (
+                  <AlertCircle className="w-4 h-4" />
+                )}
+                <span className="text-sm font-medium">
+                  {isSyncing
+                    ? 'Sincronizando alteracoes automaticamente...'
+                    : `${pendingCount} alteracoes pendentes. A sincronizacao sera automatica quando houver conexao.`}
+                </span>
               </>
             ) : (
               <>

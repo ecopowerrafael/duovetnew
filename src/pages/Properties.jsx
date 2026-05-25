@@ -323,7 +323,7 @@ export default function Properties() {
             className={`w-full md:w-auto border-[var(--border-color)] text-[var(--text-primary)] gap-2 h-12 px-6 rounded-2xl font-semibold ${isRefetching ? 'animate-pulse' : ''}`}
           >
             <RotateCw className={`w-5 h-5 ${isRefetching ? 'animate-spin' : ''}`} />
-            Sincronizar
+            Atualizar
           </Button>
           <Button 
             onClick={() => setIsOpen(true)}
@@ -447,13 +447,13 @@ export default function Properties() {
 
       {/* Dialog */}
       <Dialog open={isOpen} onOpenChange={handleCloseDialog}>
-        <DialogContent className="sm:max-w-lg rounded-2xl p-0 overflow-hidden">
-          <DialogHeader className="p-6 pb-0">
+        <DialogContent className="sm:max-w-lg rounded-2xl p-0 max-h-[90vh] overflow-hidden flex flex-col">
+          <DialogHeader className="p-6 pb-0 shrink-0">
             <DialogTitle className="text-xl font-bold">
               {editingProperty ? 'Editar Propriedade' : 'Nova Propriedade'}
             </DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleSubmit} className="p-6 pt-4 space-y-5">
+          <form onSubmit={handleSubmit} className="p-6 pt-4 space-y-5 overflow-y-auto">
             <div className="space-y-2">
               <Label className="text-sm font-medium text-gray-700">Nome da Propriedade *</Label>
               <Input

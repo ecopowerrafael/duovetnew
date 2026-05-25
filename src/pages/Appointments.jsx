@@ -277,7 +277,7 @@ export default function Appointments() {
             className={`w-full md:w-auto border-[var(--border-color)] text-[var(--text-primary)] gap-2 h-12 px-6 rounded-2xl font-semibold ${isRefetching ? 'animate-pulse' : ''}`}
           >
             <RotateCw className={`w-5 h-5 ${isRefetching ? 'animate-spin' : ''}`} />
-            Sincronizar
+            Atualizar
           </Button>
           <Link to={createPageUrl('NewAppointment')} className="w-full md:w-auto">
             <Button className="w-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white gap-2 h-12 px-6 rounded-2xl font-semibold">

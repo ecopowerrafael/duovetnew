@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { offlineFetch, isOnline, clearCache, useOfflineStatus, flushQueue } from '../lib/offline';
+import { offlineFetch, isOnline, clearCache, useOfflineStatus } from '../lib/offline';
 import { getSettings, updateSettings, changePassword, getGlobalSettings, updateGlobalSettings } from '../lib/api';
 import { 
   User, Briefcase, MapPin, DollarSign, FileText, Settings, Users, 
@@ -1295,23 +1295,24 @@ export default function ProfileSettings() {
                       </div>
                       <div>
                         <p className="font-semibold text-[var(--text-primary)]">
-                          {pendingCount > 0 ? `${pendingCount} alterações pendentes` : 'Tudo sincronizado'}
+                          {pendingCount > 0
+                            ? (isSyncing ? 'Sincronizando automaticamente' : `${pendingCount} alterações pendentes`)
+                            : 'Tudo sincronizado'}
                         </p>
                         <p className="text-xs text-[var(--text-muted)]">
-                          {isOnline() ? 'Conectado à internet' : 'Modo offline ativo'}
+                          {!isOnline()
+                            ? 'Modo offline ativo. As alteracoes ficam salvas no aparelho.'
+                            : pendingCount > 0
+                              ? 'Quando a conexao estiver disponivel, o envio acontece automaticamente.'
+                              : 'Conectado a internet'}
                         </p>
                       </div>
                     </div>
-                    <Button 
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => flushQueue()}
-                      disabled={!isOnline() || isSyncing || pendingCount === 0}
-                      className="rounded-lg"
-                    >
-                      Sincronizar Agora
-                    </Button>
+                    {pendingCount > 0 && (
+                      <span className="text-xs font-medium text-[var(--text-muted)] text-right max-w-[220px]">
+                        Sem acao manual necessaria
+                      </span>
+                    )}
                   </div>
 
                   <div className="space-y-4 pt-4 border-t border-[var(--border-color)]">

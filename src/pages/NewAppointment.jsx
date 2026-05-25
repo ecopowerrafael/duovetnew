@@ -568,7 +568,7 @@ export default function NewAppointment() {
           variant="outline"
           className="rounded-xl gap-2"
         >
-          Sincronizar
+          Atualizar
         </Button>
       </div>
 

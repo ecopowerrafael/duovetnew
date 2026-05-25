@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent } from "../components/ui/card";
@@ -44,6 +44,7 @@ import { useAuth } from '../lib/AuthContextJWT';
 import { compareIds, deepClean, formatCpfCnpj, formatPhoneBr } from '../lib/utils';
 
 export default function Clients() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [isOpen, setIsOpen] = useState(false);
   const [editingClient, setEditingClient] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -291,6 +292,18 @@ const typeOptions = [
     }
   }, []);
 
+  useEffect(() => {
+    const editId = searchParams.get('edit');
+    if (editId && clients.length > 0) {
+      const clientToEdit = clients.find((client) => compareIds(client?.id || client?._id, editId));
+      if (clientToEdit && !isOpen && !editingClient) {
+        handleEdit(clientToEdit);
+        searchParams.delete('edit');
+        setSearchParams(searchParams, { replace: true });
+      }
+    }
+  }, [searchParams, setSearchParams, clients, isOpen, editingClient]);
+
   const handleCloseDialog = () => {
     setIsOpen(false);
     setEditingClient(null);
@@ -519,7 +532,7 @@ const typeOptions = [
             className={`w-full md:w-auto border-[var(--border-color)] text-[var(--text-primary)] gap-2 h-12 px-6 rounded-2xl font-semibold ${isRefetching ? 'animate-pulse' : ''}`}
           >
             <RotateCw className={`w-5 h-5 ${isRefetching ? 'animate-spin' : ''}`} />
-            Sincronizar
+            Atualizar
           </Button>
           <Button 
             onClick={() => window.location.href = createPageUrl('Properties') + '?new=true'} 

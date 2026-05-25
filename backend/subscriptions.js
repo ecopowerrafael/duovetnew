@@ -1,11 +1,30 @@
 // Rotas de assinaturas
 const express = require('express');
+const stripeLib = require('stripe');
 const { authMiddleware } = require('./auth');
 const router = express.Router();
 
 // Conexão com PostgreSQL
 const db = require('./db');
 const isAdmin = (req) => req.user && req.user.email === 'admin@duovet.app';
+
+async function getStripeSecretKey() {
+  const result = await db.query(
+    `SELECT value FROM settings 
+     WHERE (LOWER(key) = LOWER($1) OR LOWER(key) = LOWER($2)) 
+     AND user_id IS NULL 
+     LIMIT 1`,
+    ['STRIPE_SECRET_KEY', 'stripeSecretKey']
+  );
+  if (result.rows.length === 0) {
+    throw new Error('Stripe Secret Key não configurada');
+  }
+  const secret = String(result.rows[0].value || '').trim();
+  if (!/^sk_(test|live)_/.test(secret)) {
+    throw new Error('Chave Stripe inválida');
+  }
+  return secret;
+}
 
 // Listar todas as assinaturas
 router.get('/', authMiddleware, async (req, res, next) => {
@@ -152,6 +171,58 @@ router.put('/:id', authMiddleware, async (req, res, next) => {
     const result = await db.query(query, params);
     if (result.rows.length === 0) return res.status(404).json({ error: 'Assinatura não encontrada ou sem permissão' });
     res.json(result.rows[0]);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Cancelar assinatura
+router.post('/:id/cancel', authMiddleware, async (req, res, next) => {
+  try {
+    const params = [parseInt(req.params.id, 10)];
+    let query = 'SELECT * FROM subscriptions WHERE id = $1';
+
+    if (!isAdmin(req)) {
+      params.push(req.user.id);
+      query += ` AND user_id = $${params.length}`;
+    }
+
+    const result = await db.query(query, params);
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Assinatura não encontrada ou sem permissão' });
+    }
+
+    const subscription = result.rows[0];
+    let endDate = subscription.next_billing_date || subscription.end_date || null;
+
+    if (subscription.stripe_subscription_id) {
+      const stripeSecret = await getStripeSecretKey();
+      const stripe = stripeLib(stripeSecret);
+
+      const stripeSubscription = await stripe.subscriptions.update(subscription.stripe_subscription_id, {
+        cancel_at_period_end: true,
+      });
+
+      if (stripeSubscription?.current_period_end) {
+        endDate = new Date(stripeSubscription.current_period_end * 1000).toISOString();
+      }
+    }
+
+    const updateResult = await db.query(
+      `UPDATE subscriptions
+       SET status = $1,
+           end_date = COALESCE($2, end_date),
+           next_billing_date = COALESCE($2, next_billing_date)
+       WHERE id = $3
+       RETURNING *`,
+      ['canceled', endDate, subscription.id]
+    );
+
+    res.json({
+      success: true,
+      message: 'Assinatura cancelada com sucesso.',
+      subscription: updateResult.rows[0]
+    });
   } catch (err) {
     next(err);
   }

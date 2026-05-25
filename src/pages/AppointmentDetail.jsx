@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { Separator } from "../components/ui/separator";
+import { Input } from "../components/ui/input";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -36,7 +37,8 @@ import {
   Receipt,
   Camera,
   MessageCircle,
-  Trash2
+  Trash2,
+  Plus
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -119,6 +121,7 @@ export default function AppointmentDetail() {
   const [includePrescriptionInReport, setIncludePrescriptionInReport] = useState(false);
   const [showReproductiveOptions, setShowReproductiveOptions] = useState(false);
   const [includeReproductiveInReport, setIncludeReproductiveInReport] = useState(false);
+  const [newProcedure, setNewProcedure] = useState({ name: '', value: '' });
   const queryClient = useQueryClient();
   const { user } = useAuth();
   
@@ -338,6 +341,36 @@ export default function AppointmentDetail() {
       return animal?.species || 'bovino';
     }
     return 'bovino';
+  };
+
+  const canEditAppointmentDraft = appointment?.status === 'em_andamento';
+
+  const addProcedure = () => {
+    if (!appointment) return;
+    const name = String(newProcedure.name || '').trim();
+    if (!name) {
+      toast.error('Informe o nome do procedimento');
+      return;
+    }
+
+    const nextProcedures = [
+      ...(Array.isArray(appointment.procedures) ? appointment.procedures : []),
+      {
+        name,
+        value: parseMonetaryValue(newProcedure.value)
+      }
+    ];
+
+    lastUpdateRef.current = { procedures: nextProcedures };
+    updateAppointmentMutation.mutate();
+    setNewProcedure({ name: '', value: '' });
+  };
+
+  const removeProcedure = (indexToRemove) => {
+    if (!appointment) return;
+    const nextProcedures = (appointment.procedures || []).filter((_, index) => index !== indexToRemove);
+    lastUpdateRef.current = { procedures: nextProcedures };
+    updateAppointmentMutation.mutate();
   };
 
   useEffect(() => {
@@ -1621,22 +1654,77 @@ export default function AppointmentDetail() {
           )}
 
           {/* Procedures */}
-          {appointment.procedures?.length > 0 && (
+          {(canEditAppointmentDraft || appointment.procedures?.length > 0) && (
             <Card className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-2xl">
               <CardHeader>
                 <CardTitle className="text-lg">Procedimentos Realizados</CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  {appointment.procedures.map((procedure, index) => (
-                    <div key={index} className="flex justify-between p-3 bg-gray-50 rounded-lg">
-                      <span>{procedure.name}</span>
-                      <span className="font-medium">
-                        R$ {(procedure.value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+              <CardContent className="space-y-4">
+                {appointment.procedures?.length > 0 ? (
+                  <div className="space-y-2">
+                    {appointment.procedures.map((procedure, index) => (
+                      <div key={index} className="flex items-center justify-between gap-3 p-3 bg-gray-50 rounded-lg">
+                        <div className="min-w-0">
+                          <span className="block truncate">{procedure.name}</span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="font-medium whitespace-nowrap">
+                            R$ {(procedure.value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                          </span>
+                          {canEditAppointmentDraft && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => removeProcedure(index)}
+                              disabled={updateAppointmentMutation.isPending}
+                            >
+                              <Trash2 className="w-4 h-4 text-red-500" />
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-dashed border-[var(--border-color)] p-4 text-sm text-[var(--text-muted)]">
+                    Nenhum procedimento adicionado ainda.
+                  </div>
+                )}
+
+                {canEditAppointmentDraft && (
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Nome do procedimento"
+                      value={newProcedure.name}
+                      onChange={(e) => setNewProcedure((prev) => ({ ...prev, name: e.target.value }))}
+                      className="flex-1"
+                    />
+                    <Input
+                      placeholder="Valor"
+                      value={newProcedure.value}
+                      onChange={(e) => {
+                        const numericValue = e.target.value.replace(/[^\d]/g, '');
+                        setNewProcedure((prev) => ({ ...prev, value: numericValue ? `R$ ${formatMoney(Number(numericValue) / 100)}` : '' }));
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          addProcedure();
+                        }
+                      }}
+                      className="w-32"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={addProcedure}
+                      disabled={updateAppointmentMutation.isPending}
+                    >
+                      <Plus className="w-4 h-4" />
+                    </Button>
+                  </div>
+                )}
               </CardContent>
             </Card>
           )}
@@ -1798,7 +1886,7 @@ export default function AppointmentDetail() {
           )}
 
           {/* Prescription */}
-          {appointment.medications?.length > 0 && (
+          {(canEditAppointmentDraft || appointment.medications?.length > 0) && (
             <Card className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-2xl">
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
@@ -1809,8 +1897,8 @@ export default function AppointmentDetail() {
               <CardContent>
                 <PrescriptionForm
                   medications={appointment.medications}
-                onChange={(medications) => { lastUpdateRef.current = { medications }; updateAppointmentMutation.mutate(); }}
-                  readonly={appointment.status === 'faturado'}
+                  onChange={(medications) => { lastUpdateRef.current = { medications }; updateAppointmentMutation.mutate(); }}
+                  readonly={!canEditAppointmentDraft}
                 />
               </CardContent>
             </Card>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent } from "../components/ui/card";
@@ -81,6 +81,7 @@ const toTimestamp = (date) => {
 };
 
 export default function Invoices() {
+  const navigate = useNavigate();
   const [showBillingDialog, setShowBillingDialog] = useState(false);
   const [showNFDialog, setShowNFDialog] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState(null);
@@ -608,11 +609,9 @@ export default function Invoices() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="rounded-xl">
                             {appointment && (
-                              <DropdownMenuItem asChild>
-                                <Link to={createPageUrl('AppointmentDetail') + `?id=${appointment.id}`}>
-                                  <Eye className="w-4 h-4 mr-2" />
-                                  Ver Atendimento
-                                </Link>
+                              <DropdownMenuItem onClick={() => navigate(createPageUrl('AppointmentDetail') + `?id=${appointment.id}`)}>
+                                <Eye className="w-4 h-4 mr-2" />
+                                Ver Atendimento
                               </DropdownMenuItem>
                             )}
                             {!hasNF && (

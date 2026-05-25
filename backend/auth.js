@@ -199,11 +199,41 @@ const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 
 const registerSchema = Joi.object({
-  email: Joi.string().email().required(),
+  email: Joi.string().trim().lowercase().email().required(),
   password: Joi.string().min(6).required(),
-  name: Joi.string().min(2).required(),
-  ref: Joi.alternatives().try(Joi.number().integer(), Joi.string()).optional()
+  name: Joi.string().trim().min(2).required(),
+  ref: Joi.alternatives().try(Joi.number().integer(), Joi.string().trim()).optional()
 });
+
+function formatValidationError(detail) {
+  const field = detail?.context?.key;
+  const labels = {
+    email: 'E-mail',
+    password: 'Senha',
+    name: 'Nome',
+    ref: 'Código de indicação'
+  };
+  const label = labels[field] || 'Campo';
+
+  switch (detail?.type) {
+    case 'any.required':
+    case 'string.empty':
+      return `${label} é obrigatório.`;
+    case 'string.email':
+      return 'Informe um e-mail válido.';
+    case 'string.min':
+      if (field === 'password') {
+        return `A senha deve ter pelo menos ${detail.context?.limit || 6} caracteres.`;
+      }
+      return `${label} deve ter pelo menos ${detail.context?.limit || 1} caracteres.`;
+    case 'alternatives.match':
+    case 'number.base':
+    case 'number.integer':
+      return 'Código de indicação inválido.';
+    default:
+      return 'Os dados informados são inválidos.';
+  }
+}
 
 // Helper para obter configurações de SMTP
 async function getSmtpConfig() {
@@ -301,10 +331,23 @@ async function sendTemplatedEmail({ to, templateType, variables = {} }) {
 
 // Endpoint de registro
 router.post('/register', async (req, res, next) => {
-  const { error } = registerSchema.validate(req.body);
-  if (error) return res.status(400).json({ error: error.details[0].message });
-  const { email, password, name } = req.body;
-  const refRaw = req.query?.ref ?? req.body?.ref;
+  const refCandidate = req.query?.ref ?? req.body?.ref;
+  const normalizedBody = {
+    ...req.body,
+    email: String(req.body?.email || '').trim().toLowerCase(),
+    name: String(req.body?.name || '').trim()
+  };
+  if (refCandidate !== null && refCandidate !== undefined && String(refCandidate).trim() !== '') {
+    normalizedBody.ref = String(refCandidate).trim();
+  } else {
+    delete normalizedBody.ref;
+  }
+
+  const { error, value } = registerSchema.validate(normalizedBody, { abortEarly: true });
+  if (error) return res.status(400).json({ error: formatValidationError(error.details[0]) });
+
+  const { email, password, name } = value;
+  const refRaw = value.ref;
   try {
     // Verifica se usuário já existe
     const existing = await db.query('SELECT id FROM users WHERE email = $1', [email]);
@@ -355,15 +398,19 @@ router.post('/register', async (req, res, next) => {
 });
 
 const loginSchema = Joi.object({
-  email: Joi.string().email().required(),
+  email: Joi.string().trim().lowercase().email().required(),
   password: Joi.string().min(6).required()
 });
 
 // Login
 router.post('/login', async (req, res, next) => {
-  const { error } = loginSchema.validate(req.body);
-  if (error) return res.status(400).json({ error: error.details[0].message });
-  const { email, password } = req.body;
+  const normalizedBody = {
+    ...req.body,
+    email: String(req.body?.email || '').trim().toLowerCase()
+  };
+  const { error, value } = loginSchema.validate(normalizedBody, { abortEarly: true });
+  if (error) return res.status(400).json({ error: formatValidationError(error.details[0]) });
+  const { email, password } = value;
   try {
     const result = await db.query('SELECT id, email, password, name, created_at, status FROM users WHERE email = $1', [email]);
     if (result.rows.length === 0) return res.status(401).json({ error: 'Usuário não encontrado' });

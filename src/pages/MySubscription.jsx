@@ -203,14 +203,28 @@ export default function MySubscription() {
 
   const cancelSubscriptionMutation = useMutation({
     mutationFn: async () => {
-      return await enqueueMutation(`/api/subscriptions/${subscription.id}`, {
-        method: 'PUT',
-        body: { ...subscription, status: 'canceled' }
+      if (!subscription?.id) {
+        throw new Error('Assinatura não encontrada.');
+      }
+      const response = await apiFetch(`/api/subscriptions/${subscription.id}/cancel`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        }
       });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data?.error || 'Não foi possível cancelar a assinatura.');
+      }
+
+      return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['subscription'] });
-      toast.success('Sua assinatura foi cancelada. Sentiremos sua falta!');
+      queryClient.invalidateQueries({ queryKey: ['subscription', user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['auth-me'] });
+      queryClient.invalidateQueries({ queryKey: ['subscription-payments', user?.id] });
+      toast.success('Sua assinatura foi cancelada. O acesso segue até o fim do ciclo atual.');
     },
     onError: (error) => {
       toast.error('Erro ao cancelar assinatura: ' + error.message);

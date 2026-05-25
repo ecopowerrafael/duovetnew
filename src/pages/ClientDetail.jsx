@@ -195,14 +195,15 @@ export default function ClientDetail() {
               Novo Atendimento
             </Button>
           </Link>
-          <Button
-            variant="outline"
-            className="w-full md:w-auto border-[var(--border-color)] text-[var(--text-primary)] gap-2 h-12 px-6 rounded-2xl font-semibold"
-            onClick={() => window.location.href = `/clients?edit=${clientId}`}
-          >
-            <Pencil className="w-5 h-5" />
-            Editar Cliente
-          </Button>
+          <Link to={createPageUrl('Clients') + `?edit=${clientId}`} className="w-full md:w-auto">
+            <Button
+              variant="outline"
+              className="w-full md:w-auto border-[var(--border-color)] text-[var(--text-primary)] gap-2 h-12 px-6 rounded-2xl font-semibold"
+            >
+              <Pencil className="w-5 h-5" />
+              Editar Cliente
+            </Button>
+          </Link>
         </div>
 
       {/* Intelligent Alerts */}

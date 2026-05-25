@@ -165,7 +165,7 @@ export default function SyncStatus() {
             className="bg-[var(--accent)] hover:bg-[var(--accent)]/90 text-black font-medium rounded-xl gap-2 h-12 px-6"
           >
             <RefreshCw className={`w-5 h-5 ${isSyncing ? 'animate-spin' : ''}`} />
-            {isSyncing ? 'Sincronizando...' : 'Sincronizar Agora'}
+            {isSyncing ? 'Enviando...' : 'Tentar agora'}
           </Button>
         </div>
       </div>

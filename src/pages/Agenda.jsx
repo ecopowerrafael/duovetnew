@@ -503,7 +503,7 @@ export default function Agenda() {
             className="rounded-xl gap-2 h-12 px-4 text-[var(--text-primary)] bg-[var(--bg-card)] border-[var(--border-color)] hover:bg-[var(--bg-tertiary)]"
           >
             <RefreshCw className="w-4 h-4" />
-            Sincronizar
+            Atualizar
           </Button>
           {/* {!isGoogleConnected ? (
             <Button 

@@ -98,10 +98,11 @@ export const AuthProvider = ({ children }) => {
       if (!isOnline()) {
         throw new Error('Você precisa estar online para realizar o login');
       }
+      const normalizedEmail = String(email || '').trim().toLowerCase();
       const response = await apiFetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ email: normalizedEmail, password })
       });
       if (!response.ok) throw new Error('Usuário ou senha inválidos');
       const data = await response.json();
@@ -132,10 +133,21 @@ export const AuthProvider = ({ children }) => {
       if (!isOnline()) {
         throw new Error('Você precisa estar online para criar uma conta');
       }
+      const normalizedName = String(name || '').trim();
+      const normalizedEmail = String(email || '').trim().toLowerCase();
+      const normalizedRef = typeof ref === 'string' ? ref.trim() : ref;
+      const payload = {
+        name: normalizedName,
+        email: normalizedEmail,
+        password
+      };
+      if (normalizedRef !== null && normalizedRef !== undefined && normalizedRef !== '') {
+        payload.ref = normalizedRef;
+      }
       const response = await apiFetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password, ref })
+        body: JSON.stringify(payload)
       });
 
       const text = await response.text();
@@ -150,7 +162,7 @@ export const AuthProvider = ({ children }) => {
       if (!response.ok) throw new Error(data.error || 'Erro ao registrar');
       
       // Auto-login after register
-      const loginSuccess = await login(email, password);
+      const loginSuccess = await login(normalizedEmail, password);
       return loginSuccess;
     } catch (error) {
       setAuthError({ type: 'register_error', message: error.message });

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 import { useAuth } from '../lib/AuthContextJWT';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -126,6 +126,7 @@ import { getSettings } from '../lib/api';
 import { utils, writeFile } from 'xlsx';
 
 export default function Financial() {
+  const navigate = useNavigate();
   const cancelButtonClass = "bg-white border border-black text-black hover:bg-gray-100 dark:bg-slate-800 dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-700 rounded-xl";
   const saveButtonClass = "bg-white border border-[#22c55e] text-black hover:bg-[#22c55e] dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-[#22c55e]/90 rounded-xl";
   const initialSearchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
@@ -954,7 +955,7 @@ export default function Financial() {
             className={`w-full md:w-auto border-[var(--border-color)] text-[var(--text-primary)] gap-2 h-12 px-6 rounded-2xl font-semibold ${isRefetching ? 'animate-pulse' : ''}`}
           >
             <RotateCw className={`w-5 h-5 ${isRefetching ? 'animate-spin' : ''}`} />
-            Sincronizar
+            Atualizar
           </Button>
           <select
             value={period}
@@ -1465,17 +1466,13 @@ export default function Financial() {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="rounded-xl">
-                              <DropdownMenuItem asChild>
-                                <Link to={createPageUrl('AppointmentDetail') + `?id=${record.id}`}>
-                                  <Eye className="w-4 h-4 mr-2" />
-                                  Visualizar Atendimento
-                                </Link>
+                              <DropdownMenuItem onClick={() => navigate(createPageUrl('AppointmentDetail') + `?id=${record.id}`)}>
+                                <Eye className="w-4 h-4 mr-2" />
+                                Visualizar Atendimento
                               </DropdownMenuItem>
-                              <DropdownMenuItem asChild>
-                                <Link to={createPageUrl('AppointmentDetail') + `?id=${record.id}&action=pdf`}>
-                                  <FileText className="w-4 h-4 mr-2" />
-                                  Ver Relatório
-                                </Link>
+                              <DropdownMenuItem onClick={() => navigate(createPageUrl('AppointmentDetail') + `?id=${record.id}&action=pdf`)}>
+                                <FileText className="w-4 h-4 mr-2" />
+                                Ver Relatório
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => handleSendWhatsApp(record)}>
                                 <Send className="w-4 h-4 mr-2" />
