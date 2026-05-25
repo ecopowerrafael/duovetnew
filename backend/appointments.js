@@ -38,6 +38,52 @@ function normalizeIntegerArray(value) {
     .filter((v) => v !== null);
 }
 
+function parseMoneyValue(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+  if (typeof value !== 'string') return 0;
+  const raw = value.trim();
+  if (!raw) return 0;
+
+  let normalized = raw.replace(/\s/g, '').replace(/[^\d,.-]/g, '');
+  const hasComma = normalized.includes(',');
+  const hasDot = normalized.includes('.');
+
+  if (hasComma && hasDot) {
+    if (normalized.lastIndexOf(',') > normalized.lastIndexOf('.')) {
+      normalized = normalized.replace(/\./g, '').replace(',', '.');
+    } else {
+      normalized = normalized.replace(/,/g, '');
+    }
+  } else if (hasComma) {
+    normalized = normalized.replace(',', '.');
+  }
+
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function calculateAppointmentTotals({ procedures, medications, displacement_cost, total_amount }) {
+  const proceduresTotal = (Array.isArray(procedures) ? procedures : []).reduce(
+    (sum, procedure) => sum + parseMoneyValue(procedure && procedure.value),
+    0
+  );
+  const medicationsTotal = (Array.isArray(medications) ? medications : []).reduce((sum, medication) => {
+    const unitPrice = parseMoneyValue(medication && (medication.price ?? medication.value));
+    const quantity = parseMoneyValue(medication && medication.quantity);
+    const safeQuantity = quantity > 0 ? quantity : 1;
+    return sum + (unitPrice * safeQuantity);
+  }, 0);
+  const displacementCost = parseMoneyValue(displacement_cost);
+  const hasDetailedValues =
+    (Array.isArray(procedures) && procedures.length > 0) ||
+    (Array.isArray(medications) && medications.length > 0) ||
+    displacementCost > 0;
+
+  return hasDetailedValues
+    ? (proceduresTotal + medicationsTotal + displacementCost)
+    : parseMoneyValue(total_amount);
+}
+
 async function syncPrescriptionFromAppointment(runner, appointmentRow, createdByEmail) {
   const appointment = appointmentRow || {};
   const createdBy = normalizeCreatedByEmail(createdByEmail || appointment.created_by);
@@ -182,6 +228,12 @@ router.post('/', authMiddleware, async (req, res, next) => {
   if (return_date && return_time) {
     finalReturnDate = `${return_date}T${return_time}:00`;
   }
+  const resolvedTotalAmount = calculateAppointmentTotals({
+    procedures,
+    medications,
+    displacement_cost,
+    total_amount
+  });
   
   const client = await db.pool.connect();
   try {
@@ -209,7 +261,7 @@ router.post('/', authMiddleware, async (req, res, next) => {
             type, subtype, symptoms, diagnosis, observations,
             JSON.stringify(procedures), JSON.stringify(medications), JSON.stringify(reproductive_data), 
             JSON.stringify(andrological_data), JSON.stringify(consultoria_data), JSON.stringify(photos),
-            total_amount, displacement_cost,
+            resolvedTotalAmount, displacement_cost,
             needs_return || false, finalReturnDate, return_type, return_notes, return_status,
             created_by
           ]
@@ -235,7 +287,7 @@ router.post('/', authMiddleware, async (req, res, next) => {
             type, subtype, symptoms, diagnosis, observations,
             JSON.stringify(procedures), JSON.stringify(medications), JSON.stringify(reproductive_data), 
             JSON.stringify(andrological_data), JSON.stringify(consultoria_data),
-            total_amount, displacement_cost,
+            resolvedTotalAmount, displacement_cost,
             needs_return || false, finalReturnDate, return_type, return_notes, return_status,
             created_by
           ]
@@ -290,6 +342,12 @@ router.put('/:id', authMiddleware, async (req, res, next) => {
   if (return_date && return_time) {
     finalReturnDate = `${return_date}T${return_time}:00`;
   }
+  const resolvedTotalAmount = calculateAppointmentTotals({
+    procedures,
+    medications,
+    displacement_cost,
+    total_amount
+  });
   
   try {
     const photosColumnExists = await hasAppointmentsPhotosColumn();
@@ -321,7 +379,7 @@ router.put('/:id', authMiddleware, async (req, res, next) => {
           type, subtype, symptoms, diagnosis, observations,
           JSON.stringify(procedures), JSON.stringify(medications), JSON.stringify(reproductive_data), 
           JSON.stringify(andrological_data), JSON.stringify(consultoria_data), JSON.stringify(photos),
-          total_amount, displacement_cost,
+          resolvedTotalAmount, displacement_cost,
           needs_return, finalReturnDate, return_type, return_notes, return_status,
           parseInt(req.params.id)
         ]
@@ -330,7 +388,7 @@ router.put('/:id', authMiddleware, async (req, res, next) => {
           type, subtype, symptoms, diagnosis, observations,
           JSON.stringify(procedures), JSON.stringify(medications), JSON.stringify(reproductive_data), 
           JSON.stringify(andrological_data), JSON.stringify(consultoria_data),
-          total_amount, displacement_cost,
+          resolvedTotalAmount, displacement_cost,
           needs_return, finalReturnDate, return_type, return_notes, return_status,
           parseInt(req.params.id)
         ];

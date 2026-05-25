@@ -322,10 +322,17 @@ export default function AppointmentDetail() {
   const resolvedProceduresTotal = computedProceduresTotal > 0 ? computedProceduresTotal : storedProceduresTotal;
   const resolvedMedicationsTotal = computedMedicationsTotal > 0 ? computedMedicationsTotal : storedMedicationsTotal;
   const storedTotalAmount = parseMonetaryValue(appointment?.total_amount);
+  const hasDetailedAmounts = Boolean(
+    (Array.isArray(appointment?.procedures) && appointment.procedures.length > 0) ||
+    (Array.isArray(appointment?.medications) && appointment.medications.length > 0) ||
+    displacementCostValue > 0
+  );
   const resolvedTotalAmount =
-    storedTotalAmount > 0
-      ? storedTotalAmount
-      : (resolvedProceduresTotal + resolvedMedicationsTotal + displacementCostValue);
+    hasDetailedAmounts
+      ? (resolvedProceduresTotal + resolvedMedicationsTotal + displacementCostValue)
+      : (storedTotalAmount > 0
+          ? storedTotalAmount
+          : (resolvedProceduresTotal + resolvedMedicationsTotal + displacementCostValue));
 
   const getSpecies = () => {
     if (appointment?.lot_id) {
@@ -409,6 +416,22 @@ export default function AppointmentDetail() {
       delete payload.animals;
       delete payload.lot;
       delete payload.isPending;
+      const nextProcedures = Array.isArray(payload.procedures) ? payload.procedures : [];
+      const nextMedications = Array.isArray(payload.medications) ? payload.medications : [];
+      const nextDisplacementCost = parseMonetaryValue(payload.displacement_cost);
+      const nextProceduresTotal = nextProcedures.reduce(
+        (sum, procedure) => sum + parseMonetaryValue(procedure?.value),
+        0
+      );
+      const nextMedicationsTotal = nextMedications.reduce((sum, medication) => {
+        const unitPrice = parseMonetaryValue(medication?.price ?? medication?.value);
+        const quantity = parseMonetaryValue(medication?.quantity);
+        const safeQuantity = quantity > 0 ? quantity : 1;
+        return sum + (unitPrice * safeQuantity);
+      }, 0);
+      payload.total_procedures = nextProceduresTotal;
+      payload.total_medications = nextMedicationsTotal;
+      payload.total_amount = nextProceduresTotal + nextMedicationsTotal + nextDisplacementCost;
       const cleanedPayload = deepClean(payload) || {};
       return enqueueMutation(`/api/appointments/${appointmentId}`, { method: 'PUT', body: cleanedPayload });
     },
